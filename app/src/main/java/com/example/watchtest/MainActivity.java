@@ -57,7 +57,8 @@ public class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(32, 120, 32, 32);
-        button(column, "Grant permission (Nearby devices)", this::grantPermission);
+        button(column, "Grant permissions (Nearby devices + Phone)", this::grantPermission);
+        button(column, "Check: is WhatsApp an Android call?", this::checkTelecom);
         button(column, "Test 1: open watch audio (no fake call)", this::startVoiceLink);
         button(column, "Stop test 1", this::stopVoiceLink);
         button(column, "Test 2: ring a fake call", this::ringFakeCall);
@@ -104,18 +105,38 @@ public class MainActivity extends Activity {
 
     private void grantPermission() {
         if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
                 == PackageManager.PERMISSION_GRANTED) {
-            Logger.log("Permission already granted. Nothing else is needed.");
+            Logger.log("Permissions already granted. Nothing else is needed.");
             connectHeadsetProfile();
         } else if (askedOnce && !shouldShowRequestPermissionRationale(
-                Manifest.permission.BLUETOOTH_CONNECT)) {
+                Manifest.permission.BLUETOOTH_CONNECT)
+                && !shouldShowRequestPermissionRationale(
+                Manifest.permission.READ_PHONE_STATE)) {
             // Android no longer shows the prompt: open the app's settings page.
-            Logger.log("Allow 'Nearby devices' under Permissions, then come back");
+            Logger.log("Allow 'Nearby devices' and 'Phone' under Permissions, then come back");
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", getPackageName(), null)));
         } else {
             askedOnce = true;
-            requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 1);
+            requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT,
+                    Manifest.permission.READ_PHONE_STATE}, 1);
+        }
+    }
+
+    /** isInCall() counts self-managed calls from any app, so it shows if WhatsApp uses Telecom. */
+    private void checkTelecom() {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                != PackageManager.PERMISSION_GRANTED) {
+            Logger.log("Grant the Phone permission first");
+        } else if (FakeCallService.current != null) {
+            Logger.log("End the fake call first");
+        } else {
+            Logger.log("Android call in progress: "
+                    + getSystemService(TelecomManager.class).isInCall()
+                    + ", audio mode "
+                    + getSystemService(AudioManager.class).getMode());
         }
     }
 
