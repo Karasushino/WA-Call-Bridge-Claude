@@ -25,6 +25,9 @@ public class FakeCallService extends ConnectionService {
         FakeConnection connection = new FakeConnection();
         connection.setConnectionProperties(Connection.PROPERTY_SELF_MANAGED);
         connection.setAudioModeIsVoip(true);
+        // Allow hold, so another app's call can be resumed while this one stays up.
+        connection.setConnectionCapabilities(
+                Connection.CAPABILITY_HOLD | Connection.CAPABILITY_SUPPORT_HOLD);
         connection.setCallerDisplayName("Watch test", TelecomManager.PRESENTATION_ALLOWED);
         connection.setRinging();
         current = connection;
@@ -107,10 +110,12 @@ public class FakeCallService extends ConnectionService {
         public void onHold() {
             Logger.log("Android asked to HOLD the fake call");
             setOnHold();
+            Logger.snapshotsOverTime(FakeCallService.this, "fake call held");
         }
 
         @Override
         public void onUnhold() {
+            Logger.log("Android asked to UNHOLD the fake call");
             setActive();
         }
 
