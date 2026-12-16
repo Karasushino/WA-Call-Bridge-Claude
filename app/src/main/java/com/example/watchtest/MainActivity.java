@@ -61,8 +61,8 @@ public class MainActivity extends Activity {
         button(column, "Check: is WhatsApp an Android call?", this::checkTelecom);
         button(column, "Test 1: open watch audio (no fake call)", this::startVoiceLink);
         button(column, "Stop test 1", this::stopVoiceLink);
-        button(column, "Test 3: route to watch (no call)", () -> VoiceRoute.start(this));
-        button(column, "Stop test 3", () -> VoiceRoute.stop(this));
+        button(column, "Test 4: wake watch and route (no call)", this::wakeAndRoute);
+        button(column, "Stop test 4", () -> VoiceRoute.stop(this));
         button(column, "Test 2: ring a fake call", this::ringFakeCall);
         button(column, "End fake call", () -> {
             if (FakeCallService.current != null) {
@@ -86,7 +86,8 @@ public class MainActivity extends Activity {
             connectHeadsetProfile();
         } else {
             askedOnce = true;
-            requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 1);
+            requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT,
+                    Manifest.permission.READ_PHONE_STATE}, 1);
         }
 
         AudioManager audio = getSystemService(AudioManager.class);
@@ -204,6 +205,11 @@ public class MainActivity extends Activity {
         if (device == null) return;
         Logger.log("startVoiceRecognition returned " + headset.startVoiceRecognition(device));
         Logger.snapshotsOverTime(this, "voice link");
+    }
+
+    private void wakeAndRoute() {
+        BluetoothDevice device = watch();
+        if (device != null) VoiceRoute.start(this, headset, device);
     }
 
     private void stopVoiceLink() {
