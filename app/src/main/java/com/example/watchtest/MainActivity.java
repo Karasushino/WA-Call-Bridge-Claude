@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
         button(column, "Check: is WhatsApp an Android call?", this::checkTelecom);
         button(column, "Test 1: open watch audio (no fake call)", this::startVoiceLink);
         button(column, "Stop test 1", this::stopVoiceLink);
+        button(column, "Test 3: route to watch (no call)", () -> VoiceRoute.start(this));
+        button(column, "Stop test 3", () -> VoiceRoute.stop(this));
         button(column, "Test 2: ring a fake call", this::ringFakeCall);
         button(column, "End fake call", () -> {
             if (FakeCallService.current != null) {
