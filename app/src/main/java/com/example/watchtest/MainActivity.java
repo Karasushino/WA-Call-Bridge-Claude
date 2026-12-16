@@ -15,8 +15,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.telecom.DisconnectCause;
 import android.telecom.PhoneAccount;
 import android.telecom.PhoneAccountHandle;
@@ -32,6 +34,7 @@ public class MainActivity extends Activity {
     private BluetoothHeadset headset;
     private PhoneAccountHandle account;
     private TextView output;
+    private boolean askedOnce;
 
     private final BroadcastReceiver scoReceiver = new BroadcastReceiver() {
         @Override
@@ -54,6 +57,7 @@ public class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(32, 120, 32, 32);
+        button(column, "Grant permission (Nearby devices)", this::grantPermission);
         button(column, "Test 1: open watch audio (no fake call)", this::startVoiceLink);
         button(column, "Stop test 1", this::stopVoiceLink);
         button(column, "Test 2: ring a fake call", this::ringFakeCall);
@@ -78,6 +82,7 @@ public class MainActivity extends Activity {
                 == PackageManager.PERMISSION_GRANTED) {
             connectHeadsetProfile();
         } else {
+            askedOnce = true;
             requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 1);
         }
 
@@ -95,6 +100,23 @@ public class MainActivity extends Activity {
         registerAccount();
         Logger.log("Android API " + Build.VERSION.SDK_INT + ", " + Build.MODEL
                 + ", " + Build.VERSION.INCREMENTAL);
+    }
+
+    private void grantPermission() {
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED) {
+            Logger.log("Permission already granted. Nothing else is needed.");
+            connectHeadsetProfile();
+        } else if (askedOnce && !shouldShowRequestPermissionRationale(
+                Manifest.permission.BLUETOOTH_CONNECT)) {
+            // Android no longer shows the prompt: open the app's settings page.
+            Logger.log("Allow 'Nearby devices' under Permissions, then come back");
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+        } else {
+            askedOnce = true;
+            requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 1);
+        }
     }
 
     private void button(LinearLayout parent, String text, Runnable action) {
